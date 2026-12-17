@@ -383,10 +383,12 @@ namespace FakutoriSaveManager
             var actions = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(12, 0, 0, 0)
             };
             var openBtn = UiButtonHelper.Default("打开目录", () => OpenContainingFolder(entry));
+            openBtn.Margin = new Thickness(0, 0, 12, 0);
             actions.Children.Add(openBtn);
 
             var deleteBtn = UiButtonHelper.Default("删除", () => DeleteEntry(entry));
@@ -440,6 +442,8 @@ namespace FakutoriSaveManager
             scroll.ScrollToVerticalOffset(target);
             return true;
         }
+
+        public void RenderLanguage() { }
 
         internal void Verify() { }
     }

@@ -1,3 +1,3 @@
 @echo off
 cd /d "%~dp0"
-start "" "bin\FakutoriSaveManager.exe"
+start "" "bin\万物工厂存档管理器.exe"

@@ -15,7 +15,7 @@ namespace FakutoriSaveManager
     internal static class AppVersion
     {
         internal const string Number = "$version";
-        internal static string Label(bool english) { return (english ? "Fakutori Save Manager v" : "存档工具 v") + Number; }
+        internal static string Label(bool english) { return (english ? "Fakutori Save Manager v" : "万物工厂存档管理器 v") + Number; }
         internal static string Label(string language) { return Label(language == "en-US"); }
     }
 }
@@ -25,7 +25,7 @@ Write-Host ('Version: ' + $version)
 $compilerPath = Join-Path $projectRoot 'tools/roslyn/csc.exe'
 $frameworkDir = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
 $wpfDir = Join-Path $frameworkDir 'WPF'
-$exePath = Join-Path $outputDir 'FakutoriSaveManager.exe'
+$exePath = Join-Path $outputDir '万物工厂存档管理器.exe'
 $compilerArgs = @('/nologo', '/langversion:latest', '/nullable:enable', '/nowarn:CS8618,CS8622,CS8600,CS8601,CS8602,CS8603,CS8604,CS8625,CS8632', '/target:winexe', '/platform:anycpu', '/optimize+', '/utf8output', '/codepage:65001', '/main:FakutoriSaveManager.Bootstrap', ('/out:' + $exePath))
 foreach ($assembly in @('PresentationFramework.dll', 'PresentationCore.dll', 'WindowsBase.dll')) { $compilerArgs += '/reference:' + (Join-Path $wpfDir $assembly) }
 $compilerArgs += '/reference:' + (Join-Path $frameworkDir 'System.Xaml.dll')
@@ -48,7 +48,8 @@ foreach ($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -
     $compilerArgs += '/resource:' + $library.FullName + ',Dependencies.' + $library.Name
 }
 foreach ($file in @('MainWindow.xaml','Resources.xaml')) { $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',App.' + $file }
-foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SavePage.cs','UiButtonHelper.cs')) { $compilerArgs += Join-Path $sourceDir $file }
+foreach ($page in Get-ChildItem -LiteralPath (Join-Path $sourceDir 'Pages') -Filter '*.xaml') { $compilerArgs += '/resource:' + $page.FullName + ',App.Pages.' + $page.Name }
+foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SavePage.cs','UiButtonHelper.cs','SettingsController.cs','SettingsRendering.cs','ChangelogDialog.cs','NotificationCenter.cs','NotificationController.cs')) { $compilerArgs += Join-Path $sourceDir $file }
 if ($PrepareResourcesOnly) { return }
 & $compilerPath @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
@@ -65,14 +66,14 @@ if ($Package) {
     $packageDir = if ($env:FAKUTORI_SAVE_PACKAGE_DIR) { $env:FAKUTORI_SAVE_PACKAGE_DIR } else { Join-Path $projectRoot 'dist' }
     New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
     # Standalone build: one EXE alone in its own versioned folder, nothing else inside.
-    $standaloneDir = Join-Path $packageDir ('FakutoriSaveManager-v' + $version + '-独立版')
+    $standaloneDir = Join-Path $packageDir ('万物工厂存档管理器-v' + $version + '-独立版')
     if (Test-Path -LiteralPath $standaloneDir) { Remove-Item -LiteralPath $standaloneDir -Recurse -Force }
     New-Item -ItemType Directory -Path $standaloneDir -Force | Out-Null
-    Copy-Item -LiteralPath $exePath -Destination (Join-Path $standaloneDir 'FakutoriSaveManager.exe') -Force
+    Copy-Item -LiteralPath $exePath -Destination (Join-Path $standaloneDir '万物工厂存档管理器.exe') -Force
     $guide = @"
-存档工具 v$version
+万物工厂存档管理器 v$version
 
-1. 本文件夹里只有 FakutoriSaveManager.exe，双击即可运行，不需要安装。
+1. 本文件夹里只有 万物工厂存档管理器.exe，双击即可运行，不需要安装。
 2. 界面库、依赖与 MiSans 字体全部内嵌在 EXE 内，同目录不需要任何 DLL、配置或字体。
 3. 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
 4. 作者：Richard阿辰

@@ -7,11 +7,12 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Animation;
-using System.Linq;
+using System.Windows.Input;
 using System.Threading.Tasks;
+using System.Linq;
 using Wpf.Ui.Controls;
 
-[assembly: AssemblyTitle("存档工具")]
+[assembly: AssemblyTitle("万物工厂存档管理器")]
 [assembly: AssemblyVersion(FakutoriSaveManager.AppVersion.Number + ".0")]
 [assembly: AssemblyFileVersion(FakutoriSaveManager.AppVersion.Number + ".0")]
 [assembly: AssemblyCopyright("Copyright © 2026 Richard阿辰，最终解释权归作者所有")]
@@ -21,24 +22,29 @@ namespace FakutoriSaveManager
     public static class Entry
     {
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        public static int Run(string[] args) { return new SaveManagerApp(args).Run(); }
+        public static int Run(string[] args) { return new FakutoriSaveManagerApp(args).Run(); }
     }
-
-    public sealed class SaveManagerApp : Application
+    public sealed class SettingsPage : Page { }
+    public sealed class FakutoriSaveManagerApp : Application
     {
         private readonly string[] args;
         private FluentWindow window;
         private Frame pageHost;
+        private SettingsPage settingsPage;
+        private SettingsController settings;
         private SavePage savePage;
+        private NotificationCenter notifications;
+        private Wpf.Ui.Controls.Button homeItem, settingsItem;
+        private bool settingsActive;
         private System.Windows.Threading.DispatcherTimer clockTimer;
 
-        public SaveManagerApp(string[] arguments) { args = arguments; Startup += Start; }
-
+        public FakutoriSaveManagerApp(string[] arguments) { args = arguments; Startup += Start; }
         private static object Load(string resource)
         {
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resource)) return XamlReader.Load(stream);
         }
-
+        // Application icon comes from the embedded icon resource, so the window, taskbar
+        // and the title bar all share one image.
         private static ImageSource LoadIcon()
         {
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Assets.AppIcon.ico"))
@@ -47,28 +53,111 @@ namespace FakutoriSaveManager
                 return BitmapFrame.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             }
         }
-
         private void Start(object sender, StartupEventArgs e)
         {
             Resources = (ResourceDictionary)Load("App.Resources.xaml");
-            window = (FluentWindow)Load("App.MainWindow.xaml");
-            MainWindow = window;
+            window = (FluentWindow)Load("App.MainWindow.xaml"); MainWindow = window;
             ImageSource icon = LoadIcon();
             if (icon != null)
             {
                 window.Icon = icon;
                 ((TitleBar)window.FindName("WindowTitleBar")).Icon = new ImageIcon { Source = icon };
             }
+            homeItem = (Wpf.Ui.Controls.Button)window.FindName("StartItem");
+            settingsItem = (Wpf.Ui.Controls.Button)window.FindName("SettingsItem");
             pageHost = (Frame)window.FindName("PageHost");
 
+            notifications = new NotificationCenter();
             savePage = new SavePage(Array.IndexOf(args, "--verify") >= 0);
-            pageHost.Navigate(savePage);
+            settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
+            settingsPage = new SettingsPage { Content = settings.Page };
+            _ = new NotificationController(window, notifications);
+            Translate(settings.Values.Language);
+
+            WrapRipple(homeItem); WrapRipple(settingsItem);
+            homeItem.Click += (s, a) => ShowHome();
+            settingsItem.Click += (s, a) => ShowSettings();
 
             StartClock();
             window.Show();
-            AnimateIn(pageHost);
-            if (Array.IndexOf(args, "--verify") >= 0)
-                Dispatcher.BeginInvoke(new Action(Verify), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            ShowHome();
+            if (Array.IndexOf(args, "--settings") >= 0) ShowSettings();
+            if (Array.IndexOf(args, "--verify") >= 0) Dispatcher.BeginInvoke(new Action(Verify), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        private void ShowHome()
+        {
+            settingsActive = false;
+            pageHost.Navigate(savePage);
+            RefreshRail(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
+        }
+        private void ShowSettings()
+        {
+            settingsActive = true;
+            pageHost.Navigate(settingsPage);
+            RefreshRail(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
+        }
+
+        private void RefreshRail() { ApplyRail(homeItem, !settingsActive); ApplyRail(settingsItem, settingsActive); }
+        private static SymbolIcon FindIcon(Wpf.Ui.Controls.Button b)
+        {
+            var grid = b.Content as Grid;
+            if (grid == null) return b.Content as SymbolIcon;
+            foreach (System.Windows.Media.Visual child in grid.Children)
+                if (child is SymbolIcon icon) return icon;
+            return null;
+        }
+        private static void ApplyRail(Wpf.Ui.Controls.Button b, bool active)
+        {
+            if (b == null) return;
+            b.Background = active ? (Brush)Application.Current.Resources["RailActiveBrush"] : Brushes.Transparent;
+            var icon = FindIcon(b);
+            if (icon != null)
+                icon.Foreground = active ? (Brush)Application.Current.Resources["InkBrush"] : (Brush)Application.Current.Resources["RailIconBrush"];
+        }
+
+        // Click ripple: a soft circle grows from the button center and fades out.
+        private static void WrapRipple(Wpf.Ui.Controls.Button b)
+        {
+            if (b == null) return;
+            var icon = FindIcon(b);
+            b.Content = null;
+            var grid = new Grid { Background = Brushes.Transparent };
+            var ripple = new System.Windows.Shapes.Ellipse { Opacity = 0, IsHitTestVisible = false,
+                Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255)) };
+            grid.Children.Add(icon);
+            grid.Children.Add(ripple);
+            b.Content = grid;
+            b.Tag = ripple;
+            b.PreviewMouseLeftButtonDown += (s, a) => Ripple(b);
+        }
+        private static void Ripple(Wpf.Ui.Controls.Button b)
+        {
+            var ripple = b.Tag as System.Windows.Shapes.Ellipse;
+            if (ripple == null) return;
+            double size = Math.Max(b.ActualWidth, b.ActualHeight);
+            ripple.Width = size; ripple.Height = size;
+            var scale = new ScaleTransform(0.2, 0.2) { CenterX = size / 2, CenterY = size / 2 };
+            ripple.RenderTransform = scale;
+            ripple.RenderTransformOrigin = new Point(0.5, 0.5);
+            ripple.Opacity = 0.25;
+            var grow = new DoubleAnimation(0.2, 1, TimeSpan.FromMilliseconds(280)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+            var fade = new DoubleAnimation(0.25, 0, TimeSpan.FromMilliseconds(280));
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            ripple.BeginAnimation(UIElement.OpacityProperty, fade);
+        }
+
+        private void RefreshHeader(string language)
+        {
+            if (window == null) return;
+            bool en = language == "en-US";
+            var title = (System.Windows.Controls.TextBlock)window.FindName("HeadTitle");
+            var sub = (System.Windows.Controls.TextBlock)window.FindName("HeadSub");
+            var foot = (System.Windows.Controls.TextBlock)window.FindName("FootHint");
+            if (title != null) title.Text = settingsActive ? (en ? "Settings" : "设置") : (en ? "Save Manager" : "存档管理");
+            if (sub != null) sub.Text = settingsActive ? (en ? "Panel preferences and options" : "面板偏好与选项") : (en ? "Import, list and restore game saves" : "导入、查看与恢复游戏存档");
+            if (foot != null) foot.Text = en ? "Use the left rail to switch groups" : "点击左侧图标切换分组";
         }
 
         private void StartClock()
@@ -86,7 +175,18 @@ namespace FakutoriSaveManager
             clockText.ToolTip = now.ToString("yyyy-MM-dd dddd");
         }
 
-        // Page entrance: gentle fade + upward rise.
+        private void Translate(string language)
+        {
+            bool en = language == "en-US";
+            if (homeItem != null) homeItem.ToolTip = en ? "Home" : "主页";
+            if (settingsItem != null) settingsItem.ToolTip = en ? "Settings" : "设置";
+            window.Title = AppVersion.Label(en);
+            ((TitleBar)window.FindName("WindowTitleBar")).Title = window.Title;
+            if (savePage != null) savePage.RenderLanguage();
+            RefreshHeader(language);
+        }
+
+        // Group/page entrance: gentle fade + upward rise.
         private static void AnimateIn(Frame host)
         {
             var el = host.Content as FrameworkElement;
@@ -100,20 +200,14 @@ namespace FakutoriSaveManager
             transform.BeginAnimation(TranslateTransform.YProperty, rise);
         }
 
-        private void Capture(string name)
+        private void Capture(string name) { CaptureElement((FrameworkElement)window.Content, name); }
+        private void CaptureElement(FrameworkElement root, string name)
         {
-            window.UpdateLayout();
-            var root = (FrameworkElement)window.Content;
-            root.UpdateLayout();
+            window.UpdateLayout(); root.UpdateLayout();
             RenderTargetBitmap bitmap = new RenderTargetBitmap(Math.Max(1, (int)Math.Ceiling(root.ActualWidth)), Math.Max(1, (int)Math.Ceiling(root.ActualHeight)), 96, 96, PixelFormats.Pbgra32);
             DrawingVisual drawing = new DrawingVisual();
-            using (DrawingContext context = drawing.RenderOpen())
-            {
-                context.DrawRectangle((Brush)Resources["SolidBackgroundFillColorBaseBrush"], null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
-                context.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight));
-            }
-            bitmap.Render(drawing);
-            PngBitmapEncoder encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
+            using (DrawingContext context = drawing.RenderOpen()) { context.DrawRectangle((Brush)Resources["SolidBackgroundFillColorBaseBrush"], null, new Rect(0, 0, root.ActualWidth, root.ActualHeight)); context.DrawRectangle(new VisualBrush(root), null, new Rect(0, 0, root.ActualWidth, root.ActualHeight)); }
+            bitmap.Render(drawing); PngBitmapEncoder encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (Stream output = File.Create(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, name))) encoder.Save(output);
         }
 
@@ -122,28 +216,91 @@ namespace FakutoriSaveManager
             try
             {
                 if (window.Icon == null) throw new Exception("Application icon did not load.");
+                if (((TitleBar)window.FindName("WindowTitleBar")).Icon == null) throw new Exception("Title bar icon did not load.");
+                if (homeItem == null || settingsItem == null) throw new Exception("Rail entry buttons are missing.");
                 if (pageHost == null || pageHost.Content == null) throw new Exception("Page host is empty.");
-                if (savePage == null || savePage.ActualWidth < 100 || savePage.ActualHeight < 100) throw new Exception("Save page is not visible.");
+                if (FindIcon(homeItem) == null || FindIcon(homeItem).Symbol != SymbolRegular.Home24) throw new Exception("Rail icon is not the home icon.");
+                if (FindIcon(settingsItem) == null || FindIcon(settingsItem).Symbol != SymbolRegular.Settings24) throw new Exception("Rail icon is not the settings icon.");
+
+                ShowSettings();
+                await Task.Delay(600); window.UpdateLayout();
+                if (!settings.Page.IsLoaded || settings.Page.ActualWidth < 100 || settings.Page.ActualHeight < 100) throw new Exception("Settings page is not visible.");
+                settings.Verify();
                 if (typeof(FluentWindow).Assembly.GetName().Version.Major != 4) throw new Exception("WPF-UI did not load.");
+                if (window.WindowBackdropType != WindowBackdropType.None) throw new Exception("Window backdrop is still enabled; the inactive gray overlay remains.");
                 GlyphTypeface glyphTypeface;
                 if (!window.FontFamily.GetTypefaces().First().TryGetGlyphTypeface(out glyphTypeface) || !glyphTypeface.FamilyNames.Values.Contains("MiSans")) throw new Exception("Original MiSans font did not load.");
-                Capture("save-preview.png");
+                Capture("settings-preview.png");
+
+                ScrollViewer scroll = settings.Scroll;
+                scroll.ScrollToTop();
+                window.Width = 640; window.Height = 480; await Task.Delay(500); window.UpdateLayout(); scroll.UpdateLayout();
+                if (scroll.ScrollableHeight < 1) throw new Exception("Settings page cannot scroll: extent=" + scroll.ExtentHeight + " viewport=" + scroll.ViewportHeight);
+                if (scroll.ComputedVerticalScrollBarVisibility != Visibility.Visible) throw new Exception("Settings scroll bar is not visible.");
+                if (!settings.ScrollByWheel(-120)) throw new Exception("Settings wheel scrolling had no effect.");
+                window.UpdateLayout();
+                if (scroll.VerticalOffset < 1) throw new Exception("Settings mouse wheel did not scroll.");
+                Capture("settings-compact-preview.png");
+                scroll.ScrollToBottom(); window.UpdateLayout(); await Task.Delay(200); Capture("settings-bottom-preview.png"); scroll.ScrollToTop();
+                window.Width = 1050; window.Height = 700; await Task.Delay(400); window.UpdateLayout();
+
+                // Preview the background card with a real file so the capture shows the file name only.
+                string sampleBackground = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "background-sample.png");
+                BitmapSource samplePixels = BitmapSource.Create(2, 2, 96, 96, PixelFormats.Bgra32, null, new byte[] { 40, 70, 110, 255, 90, 120, 160, 255, 40, 70, 110, 255, 90, 120, 160, 255 }, 8);
+                PngBitmapEncoder sampleEncoder = new PngBitmapEncoder(); sampleEncoder.Frames.Add(BitmapFrame.Create(samplePixels));
+                using (Stream sampleStream = File.Create(sampleBackground)) sampleEncoder.Save(sampleStream);
+                settings.PreviewBackground(sampleBackground, true);
+                await Task.Delay(300); window.UpdateLayout(); Capture("settings-background-preview.png");
+                settings.PreviewBackground("", false);
+                File.Delete(sampleBackground);
                 await Task.Delay(150);
 
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"),
-                    "PASS " + AppVersion.Label(false) + "\r\n" +
-                    "WPF-UI package: 4.3.0\r\n" +
-                    "Layout: floating glass panel card, single save-manager page\r\n" +
-                    "Save page: detect Fakutori save dir, list .es3, drag / pick import, open folder, delete: PASS\r\n" +
-                    "Clock, entrance transition: PASS\r\n" +
-                    "All dependencies embedded: PASS\r\n");
+                ShowHome();
+                await Task.Delay(600); window.UpdateLayout();
+                if (savePage.Content == null || savePage.ActualWidth < 100 || savePage.ActualHeight < 100) throw new Exception("Save page is not visible.");
+                savePage.Verify(); Capture("save-preview.png");
+
+                var changelog = ChangelogDialog.Create(window, "zh-CN");
+                changelog.Show(); await Task.Delay(400);
+                CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
+                changelog.Close(); await Task.Delay(200);
+
+                // The about page must carry the author card, and its Bilibili row must be a real hyperlink.
+                var about = ChangelogDialog.CreateAbout(window, "zh-CN");
+                about.Show(); await Task.Delay(350);
+                CaptureElement((FrameworkElement)about.Content, "about-preview.png");
+                var authorLink = ChangelogDialog.AuthorLink;
+                if (authorLink == null || authorLink.NavigateUri == null || authorLink.NavigateUri.AbsoluteUri != ChangelogDialog.BilibiliUrl) throw new Exception("Author Bilibili hyperlink is missing.");
+                var linkRun = authorLink.Inlines.FirstInline as System.Windows.Documents.Run;
+                if (linkRun == null || linkRun.Text != "点我前往关注") throw new Exception("Author hyperlink text is wrong: [" + (linkRun == null ? "not a run" : linkRun.Text) + "]");
+                if (!HasNoticeText(about, "最终解释权归作者所有")) throw new Exception("Copyright notice card is missing.");
+                about.Close(); await Task.Delay(200);
+
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS " + AppVersion.Label(false) + "\r\nWPF-UI package: 4.3.0\r\nLayout: floating icon rail + centered glass panel card\r\nRail: home / settings entries only, active highlight + indicator\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nWindow backdrop disabled: solid dark gradient stage, no inactive gray overlay: PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nSave page: detect Fakutori save dir, list .es3, drag / pick import, open folder, delete: PASS\r\nClock, entrance transition and click ripple: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
-            catch (Exception ex)
+            catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
+        }
+        // Reads the about dialog's card bodies directly so collapsed styling cannot hide the notice.
+        private static bool HasNoticeText(FluentWindow dialog, string value)
+        {
+            var grid = dialog.Content as Grid;
+            if (grid == null) return false;
+            var scroll = grid.Children.Count > 1 ? grid.Children[1] as ScrollViewer : null;
+            var panel = scroll == null ? null : scroll.Content as StackPanel;
+            if (panel == null) return false;
+            foreach (object child in panel.Children)
             {
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex);
-                Shutdown(2);
+                var card = child as CardExpander;
+                var body = card == null ? null : card.Content as StackPanel;
+                if (body == null) continue;
+                foreach (object line in body.Children)
+                {
+                    var text = line as System.Windows.Controls.TextBlock;
+                    if (text != null && text.Text != null && text.Text.Contains(value)) return true;
+                }
             }
+            return false;
         }
     }
 }

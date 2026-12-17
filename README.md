@@ -1,4 +1,4 @@
-# FakutoriSaveManager（存档工具）
+# FakutoriSaveManager（万物工厂存档管理器）
 
 万物工厂（Fakutori）存档导入/管理工具，WPF + .NET Framework 4.8，离线可运行。界面骨架基于 UI-Template v2.0.0（深色玻璃卡片外壳）。
 
@@ -19,7 +19,7 @@
 
 ```
 assets/      MiSans 字体、AppIcon.ico 软件图标
-bin/         构建产物 FakutoriSaveManager.exe（不提交）
+bin/         构建产物 万物工厂存档管理器.exe（不提交）
 lib/         内嵌的依赖库
 licenses/    第三方依赖与字体声明
 src/         全部 C# 与 XAML 源码
@@ -32,7 +32,7 @@ work/        编译期生成的资源包（不提交）
 运行 `Build.cmd` 或 `pwsh -File Build.ps1`。所需 Roslyn 编译器和引用库都在本地 `tools/`、`lib/`，不需要联网。`Build.ps1 -Verify` 会加载真实窗口、确认存档页可见、MiSans 字体与 WPF-UI 加载，并生成检查报告与预览图到 `bin/`。
 
 - `version.txt` 保存当前语义版本（主.次.修订），`Build.ps1` 把它写入 `src/Version.g.cs`，窗口标题与关于信息读这个常量。
-- `Build.ps1 -Package` 产出独立版文件夹 `dist/FakutoriSaveManager-v<版本>-独立版/`（内含 exe 与使用说明）。
+- `Build.ps1 -Package` 产出独立版文件夹 `dist/万物工厂存档管理器-v<版本>-独立版/`（内含 exe 与使用说明）。
 
 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
 
