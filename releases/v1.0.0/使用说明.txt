@@ -1,6 +1,6 @@
-存档工具 v1.0.0
+﻿万物工厂存档管理器 v1.0.0
 
-1. 本文件夹里只有 FakutoriSaveManager.exe，双击即可运行，不需要安装。
+1. 本文件夹里只有 万物工厂存档管理器.exe，双击即可运行，不需要安装。
 2. 界面库、依赖与 MiSans 字体全部内嵌在 EXE 内，同目录不需要任何 DLL、配置或字体。
 3. 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
 4. 作者：Richard阿辰
