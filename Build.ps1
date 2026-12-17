@@ -1,0 +1,86 @@
+param([switch]$Verify, [switch]$PrepareResourcesOnly, [switch]$Package)
+$ErrorActionPreference = 'Stop'
+$projectRoot = $PSScriptRoot
+$sourceDir = Join-Path $projectRoot 'src'
+$outputDir = Join-Path $projectRoot 'bin'
+New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
+# One version file drives the window title, about dialog and the package name.
+$versionFile = Join-Path $projectRoot 'version.txt'
+if (-not (Test-Path -LiteralPath $versionFile)) { Set-Content -LiteralPath $versionFile -Value '1.0.0' }
+$version = ([IO.File]::ReadAllText($versionFile)).Trim()
+$versionSource = Join-Path $sourceDir 'Version.g.cs'
+$versionCode = @"
+namespace FakutoriSaveManager
+{
+    internal static class AppVersion
+    {
+        internal const string Number = "$version";
+        internal static string Label(bool english) { return (english ? "Fakutori Save Manager v" : "存档工具 v") + Number; }
+        internal static string Label(string language) { return Label(language == "en-US"); }
+    }
+}
+"@
+[IO.File]::WriteAllText($versionSource, $versionCode, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host ('Version: ' + $version)
+$compilerPath = Join-Path $projectRoot 'tools/roslyn/csc.exe'
+$frameworkDir = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319'
+$wpfDir = Join-Path $frameworkDir 'WPF'
+$exePath = Join-Path $outputDir 'FakutoriSaveManager.exe'
+$compilerArgs = @('/nologo', '/langversion:latest', '/nullable:enable', '/nowarn:CS8618,CS8622,CS8600,CS8601,CS8602,CS8603,CS8604,CS8625,CS8632', '/target:winexe', '/platform:anycpu', '/optimize+', '/utf8output', '/codepage:65001', '/main:FakutoriSaveManager.Bootstrap', ('/out:' + $exePath))
+foreach ($assembly in @('PresentationFramework.dll', 'PresentationCore.dll', 'WindowsBase.dll')) { $compilerArgs += '/reference:' + (Join-Path $wpfDir $assembly) }
+$compilerArgs += '/reference:' + (Join-Path $frameworkDir 'System.Xaml.dll')
+$compilerArgs += '/reference:System.Xml.Linq.dll'
+$compilerArgs += '/reference:System.Windows.Forms.dll'
+$compilerArgs += '/reference:System.Drawing.dll'
+$fontPath = Join-Path $projectRoot 'assets/MiSans-Regular.ttf'
+$fontResources = Join-Path $projectRoot 'work/FakutoriSaveManager.g.resources'
+New-Item -ItemType Directory -Path (Split-Path $fontResources) -Force | Out-Null
+$writer = New-Object System.Resources.ResourceWriter($fontResources)
+$fontStream = [IO.File]::OpenRead($fontPath)
+try { $writer.AddResource('resources/fonts/misans-regular.ttf', $fontStream, $true); $writer.Generate() } finally { $writer.Dispose(); $fontStream.Dispose() }
+$compilerArgs += '/resource:' + $fontResources + ',' + [IO.Path]::GetFileNameWithoutExtension($exePath) + '.g.resources'
+$iconPath = Join-Path $projectRoot 'assets/AppIcon.ico'
+$compilerArgs += '/win32icon:' + $iconPath
+$compilerArgs += '/resource:' + $iconPath + ',Assets.AppIcon.ico'
+foreach($notice in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'licenses') -File){ $compilerArgs += '/resource:' + $notice.FullName + ',Licenses.' + $notice.Name }
+foreach ($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -Filter '*.dll') {
+    $compilerArgs += '/reference:' + $library.FullName
+    $compilerArgs += '/resource:' + $library.FullName + ',Dependencies.' + $library.Name
+}
+foreach ($file in @('MainWindow.xaml','Resources.xaml')) { $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',App.' + $file }
+foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SavePage.cs','UiButtonHelper.cs')) { $compilerArgs += Join-Path $sourceDir $file }
+if ($PrepareResourcesOnly) { return }
+& $compilerPath @compilerArgs
+if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
+Write-Host ('Built: ' + $exePath)
+if ($Verify) {
+    $report = Join-Path $outputDir 'verification.txt'
+    if(Test-Path -LiteralPath $report){ Remove-Item -LiteralPath $report }
+    $process = Start-Process -FilePath $exePath -ArgumentList '--verify' -PassThru -WindowStyle Hidden
+    if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'Verification timed out.' }
+    if ($process.ExitCode -ne 0) { if(Test-Path -LiteralPath $report){Get-Content -LiteralPath $report}; $startupError = Join-Path ([IO.Path]::GetTempPath()) 'FakutoriSaveManager-startup-error.txt'; if(Test-Path -LiteralPath $startupError){Get-Content -LiteralPath $startupError}; throw ('Verification failed: ' + $process.ExitCode) }
+    Get-Content -LiteralPath $report
+}
+if ($Package) {
+    $packageDir = if ($env:FAKUTORI_SAVE_PACKAGE_DIR) { $env:FAKUTORI_SAVE_PACKAGE_DIR } else { Join-Path $projectRoot 'dist' }
+    New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+    # Standalone build: one EXE alone in its own versioned folder, nothing else inside.
+    $standaloneDir = Join-Path $packageDir ('FakutoriSaveManager-v' + $version + '-独立版')
+    if (Test-Path -LiteralPath $standaloneDir) { Remove-Item -LiteralPath $standaloneDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $standaloneDir -Force | Out-Null
+    Copy-Item -LiteralPath $exePath -Destination (Join-Path $standaloneDir 'FakutoriSaveManager.exe') -Force
+    $guide = @"
+存档工具 v$version
+
+1. 本文件夹里只有 FakutoriSaveManager.exe，双击即可运行，不需要安装。
+2. 界面库、依赖与 MiSans 字体全部内嵌在 EXE 内，同目录不需要任何 DLL、配置或字体。
+3. 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
+4. 作者：Richard阿辰
+
+版权归属：本作归属 Richard阿辰，最终解释权归作者所有，任何人不得随意修改、转发或魔改。
+
+哔哩哔哩：https://space.bilibili.com/17479419
+"@
+    [IO.File]::WriteAllText((Join-Path $standaloneDir '使用说明.txt'), $guide, (New-Object System.Text.UTF8Encoding($true)))
+    Write-Host ('Standalone: ' + $standaloneDir)
+}

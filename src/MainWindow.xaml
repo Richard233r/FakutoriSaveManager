@@ -1,0 +1,106 @@
+<!-- Main window: dark gradient stage, one centered glass panel card holding the save-manager page. -->
+<ui:FluentWindow xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="存档工具" Width="1050" Height="700" MinWidth="640" MinHeight="480"
+                 ExtendsContentIntoTitleBar="True"
+                 FontFamily="{StaticResource TextThemeFontFamily}"
+                 Foreground="{DynamicResource InkBrush}"
+                 Background="#05070A"
+                 WindowBackdropType="None" WindowStartupLocation="CenterScreen">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <ui:TitleBar x:Name="WindowTitleBar" Grid.Row="0" Height="32"
+                     Background="Transparent" Foreground="{StaticResource Ink2Brush}" />
+        <!-- ═══ 背景光斑层（径向渐变叠加在线性基色之上） ═══ -->
+        <Grid x:Name="StageBackground" Grid.Row="1">
+            <Border Background="#06080C" />
+            <Border>
+                <Border.Background>
+                    <RadialGradientBrush GradientOrigin="0.16,0" Center="0.16,0" RadiusX="0.6" RadiusY="0.6">
+                        <GradientStop Color="#662B3C52" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="0.6" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border>
+                <Border.Background>
+                    <RadialGradientBrush GradientOrigin="0.86,0" Center="0.86,0" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#554D3A22" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="0.56" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border>
+                <Border.Background>
+                    <RadialGradientBrush GradientOrigin="0.72,1" Center="0.72,1" RadiusX="0.6" RadiusY="0.6">
+                        <GradientStop Color="#50101A26" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="0.6" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+            <Border>
+                <Border.Background>
+                    <RadialGradientBrush GradientOrigin="0.1,1" Center="0.1,1" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#4A232232" Offset="0" />
+                        <GradientStop Color="Transparent" Offset="0.58" />
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
+        </Grid>
+
+        <!-- ═══ 主体：居中玻璃卡片 ═══ -->
+        <Grid Margin="18,18,18,18" Grid.Row="1">
+            <Border x:Name="PanelCard" CornerRadius="{StaticResource PanelRadius}"
+                    Background="{StaticResource PanelBackgroundBrush}"
+                    BorderBrush="{StaticResource GlassLineBrush}" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect Color="#000000" Opacity="0.55" ShadowDepth="0" BlurRadius="44" />
+                </Border.Effect>
+                <Grid Margin="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 头部：左标题组，右时钟 -->
+                    <Grid Grid.Row="0" Margin="30,24,30,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock x:Name="HeadEyebrow" Text="FAKUTORI SAVE" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource Ink3Brush}" Margin="0,0,0,7" />
+                            <TextBlock x:Name="HeadTitle" Text="存档管理" FontSize="24" FontWeight="SemiBold"
+                                       Foreground="{StaticResource InkBrush}" Margin="0,0,0,5" />
+                            <TextBlock x:Name="HeadSub" Text="导入、查看与恢复游戏存档" FontSize="12"
+                                       Foreground="{StaticResource Ink2Brush}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border x:Name="ClockChip" CornerRadius="{StaticResource ChipRadius}" Padding="10,4"
+                                    Background="{StaticResource ChipBackgroundBrush}" BorderBrush="{StaticResource HairBrush}" BorderThickness="1">
+                                <TextBlock x:Name="ClockText" Text="--:--:--" FontSize="12"
+                                           Foreground="{StaticResource InkBrush}" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 页面宿主 -->
+                    <Frame x:Name="PageHost" Grid.Row="1" Margin="0,6,0,6"
+                           NavigationUIVisibility="Hidden" JournalOwnership="OwnsJournal" />
+
+                    <!-- 底部 -->
+                    <Grid Grid.Row="2" Margin="30,12,30,12" Background="{StaticResource FootBackgroundBrush}">
+                        <TextBlock FontSize="11" Foreground="{StaticResource Ink3Brush}" VerticalAlignment="Center"
+                                   Text="power by Richard阿辰开发" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>
