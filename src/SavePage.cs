@@ -37,8 +37,8 @@ namespace FakutoriSaveManager
         private StackPanel listPanel;
         private Grid dropZone;
         private TextBlock statusText;
-        private Border emptyState;
-        private Border contentState;
+        private FrameworkElement emptyState;
+        private FrameworkElement contentState;
         private TextBlock headerCount;
         private TextBlock emptyHint;
         private bool prompted;
@@ -149,7 +149,7 @@ namespace FakutoriSaveManager
             scroll.ScrollToTop();
         }
 
-        private Border BuildEmptyState()
+        private FrameworkElement BuildEmptyState()
         {
             var box = new Border
             {
@@ -190,10 +190,22 @@ namespace FakutoriSaveManager
             stack.Children.Add(retry);
 
             box.Child = stack;
-            return box;
+            return Center80(box);
         }
 
-        private Border BuildContentState()
+        // 内容占可用宽度 80% 并居中：左右两列各占 10% 作为内缩边距。
+        private static Grid Center80(Border inner)
+        {
+            var outer = new Grid();
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Star) });
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80, GridUnitType.Star) });
+            outer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Star) });
+            Grid.SetColumn(inner, 1);
+            outer.Children.Add(inner);
+            return outer;
+        }
+
+        private FrameworkElement BuildContentState()
         {
             var panel = new StackPanel { Margin = new Thickness(16, 16, 16, 16) };
 
@@ -221,7 +233,7 @@ namespace FakutoriSaveManager
             panel.Children.Add(scroll);
 
             var box = new Border { Child = panel };
-            return box;
+            return Center80(box);
         }
 
         private Grid BuildDropZone()
