@@ -63,10 +63,11 @@ namespace FakutoriSaveManager
             FrameworkElement e = control as FrameworkElement; if (e != null) { e.Margin = new Thickness(16, 0, 24, 0); e.VerticalAlignment = VerticalAlignment.Center; }
             row.Children.Add(control); return row;
         }
+        // 所有按钮统一调用 UiButtonHelper（Element UI 风格）。
         private System.Windows.Controls.Button FluentButton(string title, Action action)
         {
-            var button = new Wpf.Ui.Controls.Button { Content = title, VerticalAlignment = VerticalAlignment.Center };
-            button.Click += delegate { action(); }; return button;
+            var button = UiButtonHelper.Default(title, action);
+            button.VerticalAlignment = VerticalAlignment.Center; return button;
         }
         private CardExpander OriginalExpander(string title, string description, SymbolRegular symbol, StackPanel body)
         {

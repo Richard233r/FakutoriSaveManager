@@ -65,32 +65,16 @@ namespace FakutoriSaveManager
             Grid.SetColumn(title, 0);
             head.Children.Add(title);
 
-            markAllButton = new Button
-            {
-                Content = "全部已读",
-                Appearance = ControlAppearance.Transparent,
-                BorderThickness = new Thickness(0),
-                Padding = new Thickness(8, 4, 8, 4),
-                FontSize = 12,
-                Margin = new Thickness(0, 0, 6, 0)
-            };
-            markAllButton.Click += (sender, args) => center.MarkAllRead();
+            markAllButton = UiButtonHelper.Link("全部已读", () => center.MarkAllRead());
+            markAllButton.Margin = new Thickness(0, 0, 6, 0);
             Grid.SetColumn(markAllButton, 1);
             head.Children.Add(markAllButton);
 
-            collapseButton = new Button
-            {
-                Content = "收起",
-                Appearance = ControlAppearance.Transparent,
-                BorderThickness = new Thickness(0),
-                Padding = new Thickness(8, 4, 8, 4),
-                FontSize = 12
-            };
-            collapseButton.Click += (sender, args) =>
+            collapseButton = UiButtonHelper.Link("收起", () =>
             {
                 if (center.AutoPanelCollapsed) center.RestoreAutoExpand();
                 else center.CollapsePanel();
-            };
+            });
             Grid.SetColumn(collapseButton, 2);
             head.Children.Add(collapseButton);
 

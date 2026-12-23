@@ -139,7 +139,14 @@ namespace FakutoriSaveManager
             var intro = Text(L("查看本次更新内容。", "Review this release."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-12-17", true,
+            AddEntry(panel, "v" + AppVersion.Number, "2026-12-23", true,
+                L("版本概览：左侧新增第二个分栏「模组」，把蓝图框选无上限模组做成可开关的图形化界面；BepInEx 前置与无上限模组拆成两个独立包，并内嵌到存档管理器里一键安装/卸载。", "Release overview: a new Mods rail entry turns the unlimited blueprint mod into graphical switches; the BepInEx prerequisite and the mod are now separate packs embedded in the save manager for one-click install/remove."),
+                L("侧边栏第二个分栏「模组」（拼图图标）：显示当前游戏目录，支持重新检测、打开目录、手动选择目录。", "Second rail entry Mods (puzzle icon): shows the game folder and supports re-detect, open folder and manual folder choice."),
+                L("「模组前置（BepInEx 前置包）」与「蓝图框选无上限」两个独立开关，使用与设置页一致的 GlassSwitch 样式，并显示已安装/未安装状态。", "Two independent GlassSwitch toggles — BepInEx prerequisite and Unlimited blueprint selection — with installed / not installed status."),
+                L("关闭前置时若模组已安装会先确认并一并移除；未开启前置时开启模组会提示先开启前置；游戏运行中拒绝切换。", "Turning off the prerequisite confirms and removes an installed mod too; enabling the mod without the prerequisite asks you to enable it first; toggles are refused while the game is running."),
+                L("模组页、设置页与通知面板的所有按钮统一使用 Element UI 风格按钮（UiButtonHelper）。", "Every button on the mods page, settings page and notification panel now uses the Element UI style button helper (UiButtonHelper)."),
+                L("内置的「蓝图框选无上限」模组同步更新到 v1.1.0：游戏主菜单按钮列新增原版样式的「模组」按钮（位于「额外内容」与「退出」之间），点击后弹出用原版 UI 背景面板制作的模组列表，显示已加载模组的名称与版本，支持「返回」按钮和 Esc 关闭。", "The embedded Unlimited blueprint selection mod is updated to v1.1.0: the main menu now has a native-style Mods button between Extras and Quit that opens a mod list panel built from the game's original UI background panel, listing loaded mod names and versions, closed via Back or Esc."));
+            AddEntry(panel, "v1.0.0", "2026-12-17", false,
                 L("版本概览：万物工厂存档管理器首版，从工具箱中抽出存档导入/管理功能，基于 UI-Template v2.0.0 深色玻璃卡片骨架。", "Release overview: first release of the Fakutori Save Manager, extracted from the toolbox; built on the UI-Template v2.0.0 dark glass-panel shell."),
                 L("自动检测 Fakutori 存档目录，列出 Saves/*.es3、global.es3、options.es3。", "Automatically detects the Fakutori save directory and lists Saves/*.es3, global.es3 and options.es3."),
                 L("拖拽或点选 .es3 导入到游戏存档目录，同名存档弹覆盖确认；条目支持打开目录与删除。", "Drag or pick .es3 files to import into the game save dir with overwrite confirmation; entries support opening the folder and deleting."),
@@ -171,8 +178,10 @@ namespace FakutoriSaveManager
                 L("作者主页：哔哩哔哩 " + BilibiliUrl, "Author page: Bilibili " + BilibiliUrl));
             AddCard(panel, AppVersion.Label(language), L("项目概况", "Overview"), false, SymbolRegular.AppGeneric24,
                 L("独立存档工具，界面使用 Fluent 深色风格。", "A standalone save manager with a Fluent dark interface."),
-                L("左侧图标栏包含主页与设置两个入口。", "The left icon rail contains the Home and Settings entries."),
-                L("主页为存档管理页：检测存档目录、列出 .es3，支持拖拽导入、打开目录与删除。", "The home page manages saves: it detects the save dir, lists .es3 files, and supports drag import, opening the folder and deleting."));
+                L("左侧图标栏包含主页、模组、设置三个入口。", "The left icon rail contains the Home, Mods and Settings entries."),
+                L("主页为存档管理页：检测存档目录、列出 .es3，支持拖拽导入、打开目录与删除。", "The home page manages saves: it detects the save dir, lists .es3 files, and supports drag import, opening the folder and deleting."),
+                L("模组页：用图形化开关分别管理 BepInEx 前置包与蓝图框选无上限模组，内嵌安装包，可一键安装/卸载。", "Mods page: graphical switches manage the BepInEx prerequisite pack and the Unlimited blueprint selection mod, with embedded payloads for one-click install/remove."),
+                L("内置蓝图框选无上限模组 v1.1.0：解除「创建蓝图」15×15 框选上限，并在游戏主菜单新增原版样式的「模组」按钮，点开可见原版 UI 背景面板制作的模组列表（名称 + 版本）。", "Embedded Unlimited blueprint selection mod v1.1.0: removes the 15×15 create-blueprint selection cap and adds a native-style Mods button on the main menu that opens a mod list panel built from the game's original UI background panel (name + version)."));
             AddCard(panel, L("界面来源与许可", "Interface and licenses"), L("控件与字体", "Controls and fonts"), false, SymbolRegular.LockClosed24,
                 L("使用 WPF-UI 4.3.0 控件与 Fluent 图标。", "Uses WPF-UI 4.3.0 controls and Fluent icons."),
                 L("WPF-UI 遵循 MIT 许可；MiSans 字体版权归北京小米移动软件有限公司所有。", "WPF-UI follows the MIT license; the MiSans font is copyright Beijing Xiaomi Mobile Software Co., Ltd."),

@@ -32,6 +32,8 @@ $compilerArgs += '/reference:' + (Join-Path $frameworkDir 'System.Xaml.dll')
 $compilerArgs += '/reference:System.Xml.Linq.dll'
 $compilerArgs += '/reference:System.Windows.Forms.dll'
 $compilerArgs += '/reference:System.Drawing.dll'
+$compilerArgs += '/reference:' + (Join-Path $frameworkDir 'System.IO.Compression.dll')
+$compilerArgs += '/reference:' + (Join-Path $frameworkDir 'System.IO.Compression.FileSystem.dll')
 $fontPath = Join-Path $projectRoot 'assets/MiSans-Regular.ttf'
 $fontResources = Join-Path $projectRoot 'work/FakutoriSaveManager.g.resources'
 New-Item -ItemType Directory -Path (Split-Path $fontResources) -Force | Out-Null
@@ -43,13 +45,16 @@ $iconPath = Join-Path $projectRoot 'assets/AppIcon.ico'
 $compilerArgs += '/win32icon:' + $iconPath
 $compilerArgs += '/resource:' + $iconPath + ',Assets.AppIcon.ico'
 foreach($notice in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'licenses') -File){ $compilerArgs += '/resource:' + $notice.FullName + ',Licenses.' + $notice.Name }
+# 模组 payload：内嵌 BepInEx 前置包与蓝图框选无上限独立 DLL，供「模组」分栏的开关安装/卸载。
+$payloadDir = Join-Path $projectRoot 'payload'
+foreach ($payload in Get-ChildItem -LiteralPath $payloadDir -File) { $compilerArgs += '/resource:' + $payload.FullName + ',ModPayload.' + $payload.Name }
 foreach ($library in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'lib') -Filter '*.dll') {
     $compilerArgs += '/reference:' + $library.FullName
     $compilerArgs += '/resource:' + $library.FullName + ',Dependencies.' + $library.Name
 }
 foreach ($file in @('MainWindow.xaml','Resources.xaml')) { $compilerArgs += '/resource:' + (Join-Path $sourceDir $file) + ',App.' + $file }
 foreach ($page in Get-ChildItem -LiteralPath (Join-Path $sourceDir 'Pages') -Filter '*.xaml') { $compilerArgs += '/resource:' + $page.FullName + ',App.Pages.' + $page.Name }
-foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SavePage.cs','UiButtonHelper.cs','SettingsController.cs','SettingsRendering.cs','ChangelogDialog.cs','NotificationCenter.cs','NotificationController.cs')) { $compilerArgs += Join-Path $sourceDir $file }
+foreach ($file in @('Bootstrap.cs','App.cs','Version.g.cs','SavePage.cs','ModsPage.cs','ModInstall.cs','UiButtonHelper.cs','SettingsController.cs','SettingsRendering.cs','ChangelogDialog.cs','NotificationCenter.cs','NotificationController.cs')) { $compilerArgs += Join-Path $sourceDir $file }
 if ($PrepareResourcesOnly) { return }
 & $compilerPath @compilerArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
@@ -76,7 +81,8 @@ if ($Package) {
 1. 本文件夹里只有 万物工厂存档管理器.exe，双击即可运行，不需要安装。
 2. 界面库、依赖与 MiSans 字体全部内嵌在 EXE 内，同目录不需要任何 DLL、配置或字体。
 3. 运行需要 Windows 自带的 .NET Framework 4.8（Windows 10 1803 及以上默认自带）。
-4. 作者：Richard阿辰
+4. 首页管理存档；左侧「模组」分栏可用开关一键安装 / 卸载「模组前置（BepInEx 前置包）」与「蓝图框选无上限」模组（二者独立开关，安装包已内嵌）；「设置」分栏调整界面。
+5. 作者：Richard阿辰
 
 版权归属：本作归属 Richard阿辰，最终解释权归作者所有，任何人不得随意修改、转发或魔改。
 

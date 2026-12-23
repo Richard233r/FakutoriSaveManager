@@ -44,5 +44,24 @@ namespace FakutoriSaveManager
             button.Click += delegate { onClick?.Invoke(); };
             return button;
         }
+
+        // 文字按钮：透明底，用于通知面板头部等紧凑位置（Element UI 的 text button 风格）。
+        public static Button Link(string text, Action onClick)
+        {
+            var button = new Button
+            {
+                Content = text,
+                Appearance = ControlAppearance.Transparent,
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(8, 4, 8, 4),
+                MinHeight = 26,
+                CornerRadius = new CornerRadius(6),
+                FontSize = 12,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalContentAlignment = VerticalAlignment.Center
+            };
+            button.Click += delegate { onClick?.Invoke(); };
+            return button;
+        }
     }
 }

@@ -33,9 +33,10 @@ namespace FakutoriSaveManager
         private SettingsPage settingsPage;
         private SettingsController settings;
         private SavePage savePage;
+        private ModsPage modsPage;
         private NotificationCenter notifications;
-        private Wpf.Ui.Controls.Button homeItem, settingsItem;
-        private bool settingsActive;
+        private Wpf.Ui.Controls.Button homeItem, modItem, settingsItem;
+        private string activePage = "home"; // home / mods / settings
         private System.Windows.Threading.DispatcherTimer clockTimer;
 
         public FakutoriSaveManagerApp(string[] arguments) { args = arguments; Startup += Start; }
@@ -64,6 +65,7 @@ namespace FakutoriSaveManager
                 ((TitleBar)window.FindName("WindowTitleBar")).Icon = new ImageIcon { Source = icon };
             }
             homeItem = (Wpf.Ui.Controls.Button)window.FindName("StartItem");
+            modItem = (Wpf.Ui.Controls.Button)window.FindName("ModItem");
             settingsItem = (Wpf.Ui.Controls.Button)window.FindName("SettingsItem");
             pageHost = (Frame)window.FindName("PageHost");
 
@@ -71,34 +73,48 @@ namespace FakutoriSaveManager
             savePage = new SavePage(Array.IndexOf(args, "--verify") >= 0);
             settings = new SettingsController(window, Translate, Array.IndexOf(args, "--verify") >= 0);
             settingsPage = new SettingsPage { Content = settings.Page };
+            modsPage = new ModsPage(settings.ConfigDirectory, Array.IndexOf(args, "--verify") >= 0);
             _ = new NotificationController(window, notifications);
             Translate(settings.Values.Language);
 
-            WrapRipple(homeItem); WrapRipple(settingsItem);
+            WrapRipple(homeItem); WrapRipple(modItem); WrapRipple(settingsItem);
             homeItem.Click += (s, a) => ShowHome();
+            modItem.Click += (s, a) => ShowMods();
             settingsItem.Click += (s, a) => ShowSettings();
 
             StartClock();
             window.Show();
             ShowHome();
+            if (Array.IndexOf(args, "--mods") >= 0) ShowMods();
             if (Array.IndexOf(args, "--settings") >= 0) ShowSettings();
             if (Array.IndexOf(args, "--verify") >= 0) Dispatcher.BeginInvoke(new Action(Verify), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
         private void ShowHome()
         {
-            settingsActive = false;
+            activePage = "home";
             pageHost.Navigate(savePage);
+            RefreshRail(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
+        }
+        private void ShowMods()
+        {
+            activePage = "mods";
+            pageHost.Navigate(modsPage);
             RefreshRail(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
         }
         private void ShowSettings()
         {
-            settingsActive = true;
+            activePage = "settings";
             pageHost.Navigate(settingsPage);
             RefreshRail(); RefreshHeader(settings.Values.Language); AnimateIn(pageHost);
         }
 
-        private void RefreshRail() { ApplyRail(homeItem, !settingsActive); ApplyRail(settingsItem, settingsActive); }
+        private void RefreshRail()
+        {
+            ApplyRail(homeItem, activePage == "home");
+            ApplyRail(modItem, activePage == "mods");
+            ApplyRail(settingsItem, activePage == "settings");
+        }
         private static SymbolIcon FindIcon(Wpf.Ui.Controls.Button b)
         {
             var grid = b.Content as Grid;
@@ -155,8 +171,18 @@ namespace FakutoriSaveManager
             var title = (System.Windows.Controls.TextBlock)window.FindName("HeadTitle");
             var sub = (System.Windows.Controls.TextBlock)window.FindName("HeadSub");
             var foot = (System.Windows.Controls.TextBlock)window.FindName("FootHint");
-            if (title != null) title.Text = settingsActive ? (en ? "Settings" : "设置") : (en ? "Save Manager" : "存档管理");
-            if (sub != null) sub.Text = settingsActive ? (en ? "Panel preferences and options" : "面板偏好与选项") : (en ? "Import, list and restore game saves" : "导入、查看与恢复游戏存档");
+            if (title != null)
+            {
+                if (activePage == "settings") title.Text = en ? "Settings" : "设置";
+                else if (activePage == "mods") title.Text = en ? "Mods" : "模组管理";
+                else title.Text = en ? "Save Manager" : "存档管理";
+            }
+            if (sub != null)
+            {
+                if (activePage == "settings") sub.Text = en ? "Panel preferences and options" : "面板偏好与选项";
+                else if (activePage == "mods") sub.Text = en ? "Install the prerequisite and toggle mods" : "安装模组前置，并用开关控制模组";
+                else sub.Text = en ? "Import, list and restore game saves" : "导入、查看与恢复游戏存档";
+            }
             if (foot != null) foot.Text = en ? "Use the left rail to switch groups" : "点击左侧图标切换分组";
         }
 
@@ -179,10 +205,12 @@ namespace FakutoriSaveManager
         {
             bool en = language == "en-US";
             if (homeItem != null) homeItem.ToolTip = en ? "Home" : "主页";
+            if (modItem != null) modItem.ToolTip = en ? "Mods" : "模组";
             if (settingsItem != null) settingsItem.ToolTip = en ? "Settings" : "设置";
             window.Title = AppVersion.Label(en);
             ((TitleBar)window.FindName("WindowTitleBar")).Title = window.Title;
             if (savePage != null) savePage.RenderLanguage();
+            if (modsPage != null) modsPage.SetLanguage(language);
             RefreshHeader(language);
         }
 
@@ -217,9 +245,10 @@ namespace FakutoriSaveManager
             {
                 if (window.Icon == null) throw new Exception("Application icon did not load.");
                 if (((TitleBar)window.FindName("WindowTitleBar")).Icon == null) throw new Exception("Title bar icon did not load.");
-                if (homeItem == null || settingsItem == null) throw new Exception("Rail entry buttons are missing.");
+                if (homeItem == null || modItem == null || settingsItem == null) throw new Exception("Rail entry buttons are missing.");
                 if (pageHost == null || pageHost.Content == null) throw new Exception("Page host is empty.");
                 if (FindIcon(homeItem) == null || FindIcon(homeItem).Symbol != SymbolRegular.Home24) throw new Exception("Rail icon is not the home icon.");
+                if (FindIcon(modItem) == null || FindIcon(modItem).Symbol != SymbolRegular.PuzzlePiece24) throw new Exception("Rail icon is not the mods icon.");
                 if (FindIcon(settingsItem) == null || FindIcon(settingsItem).Symbol != SymbolRegular.Settings24) throw new Exception("Rail icon is not the settings icon.");
 
                 ShowSettings();
@@ -260,6 +289,12 @@ namespace FakutoriSaveManager
                 if (savePage.Content == null || savePage.ActualWidth < 100 || savePage.ActualHeight < 100) throw new Exception("Save page is not visible.");
                 savePage.Verify(); Capture("save-preview.png");
 
+                // 第二个分栏：模组页（前置 + 蓝图框选无上限两个 GlassSwitch 开关，内嵌 payload 在临时目录自检）。
+                ShowMods();
+                await Task.Delay(600); window.UpdateLayout();
+                if (modsPage.Content == null || modsPage.ActualWidth < 100 || modsPage.ActualHeight < 100) throw new Exception("Mods page is not visible.");
+                modsPage.Verify(); Capture("mods-preview.png");
+
                 var changelog = ChangelogDialog.Create(window, "zh-CN");
                 changelog.Show(); await Task.Delay(400);
                 CaptureElement((FrameworkElement)changelog.Content, "changelog-preview.png");
@@ -276,7 +311,7 @@ namespace FakutoriSaveManager
                 if (!HasNoticeText(about, "最终解释权归作者所有")) throw new Exception("Copyright notice card is missing.");
                 about.Close(); await Task.Delay(200);
 
-                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS " + AppVersion.Label(false) + "\r\nWPF-UI package: 4.3.0\r\nLayout: floating icon rail + centered glass panel card\r\nRail: home / settings entries only, active highlight + indicator\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nWindow backdrop disabled: solid dark gradient stage, no inactive gray overlay: PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nSave page: detect Fakutori save dir, list .es3, drag / pick import, open folder, delete: PASS\r\nClock, entrance transition and click ripple: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "PASS " + AppVersion.Label(false) + "\r\nWPF-UI package: 4.3.0\r\nLayout: floating icon rail + centered glass panel card\r\nRail: home / mods / settings entries, active highlight + indicator\r\nMods page: game folder detect / choose, two GlassSwitch toggles (BepInEx prerequisite + blueprint mod), Element UI buttons: PASS\r\nMods install / uninstall in a temp folder (embedded BepInEx pack + standalone DLL, dependency handled, uninstall cleans up): PASS\r\nSettings: five cards, network proxy and storage removed\r\nBackground row shows the file name only (no path, drive or folder): PASS\r\nWindow backdrop disabled: solid dark gradient stage, no inactive gray overlay: PASS\r\nSettings scroll bar, wheel and touch scrolling: PASS\r\nSave page: detect Fakutori save dir, list .es3, drag / pick import, open folder, delete: PASS\r\nClock, entrance transition and click ripple: PASS\r\nChangelog window and " + AppVersion.Label(false) + " naming: PASS\r\nAbout: author card Richard阿辰, Bilibili hyperlink 点我前往关注 -> space.bilibili.com/17479419: PASS\r\nCopyright: work owned by Richard阿辰, final interpretation by the author, no unauthorised changes or redistribution: PASS\r\nAll dependencies embedded: PASS\r\n");
                 Shutdown(0);
             }
             catch (Exception ex) { File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "verification.txt"), "FAIL\r\n" + ex); Shutdown(2); }
