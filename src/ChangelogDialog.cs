@@ -139,7 +139,10 @@ namespace FakutoriSaveManager
             var intro = Text(L("查看本次更新内容。", "Review this release."), true);
             intro.Margin = new Thickness(0, 0, 0, 16);
             panel.Children.Add(intro);
-            AddEntry(panel, "v" + AppVersion.Number, "2026-12-23", true,
+            AddEntry(panel, "v1.3.4", "2026-12-23", true,
+                L("单实例运行：同一版本重复打开时不再另开新窗口，而是直接前置聚焦已打开的窗口，新进程自动退出。", "Single instance: reopening the same version focuses the existing window instead of starting a new one; the second process exits."),
+                L("版本顶替：启动时若检测到更低版本的旧实例在运行，会自动关闭旧版本并由当前新版本接管；已有同版本或更高版本在运行时，则激活已有窗口。", "Version takeover: an older running instance is closed when the newer version starts; an existing same/newer instance is activated instead."));
+            AddEntry(panel, "v1.3.3", "2026-12-23", false,
                 L("版本概览：按反编译结果修正内置模组对 FactoryMenu 的识别——FactoryMenu 的插件 GUID 是 local.fakutori.menu（此前按 fakutori.menu 判断，检测不到会导致主菜单出现两个「模组」按钮）；内置模组升到 v1.2.1。", "Release overview: corrected the FactoryMenu detection after inspecting the DLL — its plugin GUID is local.fakutori.menu (the earlier fakutori.menu check never matched, which would have produced two Mods buttons on the main menu); the embedded mod is now v1.2.1."),
                 L("检测条件改为 GUID 等于 local.fakutori.menu（或以 fakutori.menu 结尾，不区分大小写）；检测到时跳过我方主菜单「模组」按钮，入口完全交给他的 FactoryMenu。", "Detection now matches GUID local.fakutori.menu (or any GUID ending with fakutori.menu, case-insensitive); when present our own Mods button is skipped so the entry belongs to FactoryMenu."));
             AddEntry(panel, "v1.3.2", "2026-12-23", false,

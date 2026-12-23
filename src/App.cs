@@ -13,6 +13,7 @@ using System.Linq;
 using Wpf.Ui.Controls;
 
 [assembly: AssemblyTitle("万物工厂存档管理器")]
+[assembly: AssemblyProduct("FakutoriSaveManager")]
 [assembly: AssemblyVersion(FakutoriSaveManager.AppVersion.Number + ".0")]
 [assembly: AssemblyFileVersion(FakutoriSaveManager.AppVersion.Number + ".0")]
 [assembly: AssemblyCopyright("Copyright © 2026 Richard阿辰，最终解释权归作者所有")]
